@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+<html lang="nb">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Handleliste</title>
+<style>
+  * { box-sizing: border-box; }
+  body {
+    margin: 0; min-height: 100vh;
+    font-family: "SF Pro Rounded", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    background: linear-gradient(160deg, #fde8d8 0%, #f6e3e0 45%, #e8e3f0 100%);
+    color: #3d2b1f;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 28px 18px 80px; }
+
+  header {
+    display: flex; align-items: center; gap: 14px;
+    background: rgba(255,255,255,.65); backdrop-filter: blur(12px);
+    border-radius: 24px; padding: 18px 22px; margin-bottom: 18px;
+    box-shadow: 0 6px 24px rgba(120,80,40,.12);
+    border: 1px solid rgba(255,255,255,.8);
+  }
+  .logo {
+    width: 54px; height: 54px; border-radius: 16px; flex-shrink: 0;
+    background: linear-gradient(135deg, #ffb347, #ff7e5f);
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1.7rem; box-shadow: 0 4px 12px rgba(255,126,95,.4);
+  }
+  header h1 { margin: 0; font-size: 1.45rem; letter-spacing: -.02em; color: #33221a; }
+  header p { margin: 3px 0 0; font-size: .85rem; color: #8a6a52; }
+
+  .card {
+    background: rgba(255,255,255,.75); backdrop-filter: blur(10px);
+    border-radius: 22px; padding: 18px; margin-bottom: 16px;
+    box-shadow: 0 6px 22px rgba(120,80,40,.10);
+    border: 1px solid rgba(255,255,255,.85);
+  }
+
+  .add-row { display: flex; gap: 10px; flex-wrap: wrap; }
+  .add-row input, .add-row select {
+    padding: 12px 14px; border-radius: 14px; border: 1.5px solid #f0ddd0;
+    background: #fff; font-size: 1rem; color: #3d2b1f; outline: none;
+    transition: border-color .2s, box-shadow .2s;
+  }
+  .add-row input:focus, .add-row select:focus { border-color: #ff7e5f; box-shadow: 0 0 0 4px rgba(255,126,95,.18); }
+  .add-row input#itemName { flex: 2; min-width: 150px; }
+  .add-row input#itemQty { flex: 0 0 84px; }
+  .add-row select { flex: 1.4; min-width: 150px; }
+  .add-btn {
+    background: linear-gradient(135deg, #ffb347, #ff7e5f); color: #fff;
+    border: none; border-radius: 14px; padding: 12px 22px;
+    font-size: 1rem; font-weight: 700; cursor: pointer;
+    box-shadow: 0 5px 14px rgba(255,126,95,.38);
+    transition: transform .15s, box-shadow .15s;
+  }
+  .add-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255,126,95,.45); }
+
+  .tabs { display: flex; gap: 8px; margin: 4px 0 14px; }
+  .tab {
+    flex: 1; padding: 13px; border-radius: 16px; border: none; cursor: pointer;
+    font-size: .95rem; font-weight: 700; color: #7a5a44; background: rgba(255,255,255,.6);
+    border: 1.5px solid transparent; transition: all .2s;
+  }
+  .tab.active { background: #33221a; color: #ffe9d6; box-shadow: 0 6px 16px rgba(51,34,26,.3); }
+
+  h2 {
+    font-size: .78rem; text-transform: uppercase; letter-spacing: .12em;
+    color: #a07a5c; margin: 22px 4px 10px; font-weight: 800;
+  }
+
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip {
+    border: 1.5px solid #f3ddc9; background: #fff8f1; color: #6b4630;
+    border-radius: 999px; padding: 8px 14px; cursor: pointer; font-size: .85rem; font-weight: 600;
+    transition: all .15s; font-family: inherit;
+  }
+  .chip:hover { border-color: #ff7e5f; color: #e0552f; transform: translateY(-1px); }
+  .count {
+    background: linear-gradient(135deg, #ffb347, #ff7e5f); color: #fff;
+    border-radius: 999px; padding: 1px 8px; font-size: .72rem; margin-left: 6px; font-weight: 700;
+  }
+
+  .item {
+    display: flex; align-items: center; gap: 12px; padding: 12px 14px;
+    background: rgba(255,255,255,.85); border-radius: 16px; margin-bottom: 8px;
+    border: 1px solid rgba(255,255,255,.9); box-shadow: 0 3px 10px rgba(120,80,40,.07);
+    transition: opacity .2s, transform .15s;
+  }
+  .item:hover { transform: translateX(3px); }
+  .item.done { opacity: .45; }
+  .item.done .name { text-decoration: line-through; }
+  .item input[type=checkbox] {
+    width: 24px; height: 24px; accent-color: #ff7e5f; cursor: pointer; flex-shrink: 0; margin: 0;
+  }
+  .item .name { flex: 1; font-size: 1.05rem; font-weight: 600; color: #33221a; }
+  .item .qty { font-size: .8rem; color: #a07a5c; background: #f7e9dc; padding: 3px 10px; border-radius: 999px; font-weight: 700; }
+  .item .del {
+    background: none; border: none; color: #c9b3a0; font-size: 1.15rem; cursor: pointer;
+    padding: 4px 8px; border-radius: 8px; transition: all .15s; font-family: inherit;
+  }
+  .item .del:hover { color: #e0552f; background: #fdece4; }
+
+  .cat-head { display: flex; align-items: center; gap: 10px; margin: 18px 2px 10px; }
+  .cat-head .dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .cat-head h2 { margin: 0; color: #6b4630; }
+
+  .empty { color: #b3927c; text-align: center; padding: 22px 10px; font-size: .95rem; }
+
+  .history-item {
+    display: flex; justify-content: space-between; align-items: center; gap: 10px;
+    padding: 11px 4px; border-bottom: 1.5px dashed #f0ddd0; font-size: .95rem;
+  }
+  .history-item:last-child { border-bottom: none; }
+  .history-item .nm { font-weight: 600; color: #33221a; }
+  .history-item .acts { display: flex; align-items: center; gap: 10px; flex-shrink: 0; }
+  .history-item .chip { padding: 6px 12px; font-size: .8rem; }
+
+  .clear-btn {
+    width: 100%; margin-top: 12px; padding: 12px; border-radius: 16px; cursor: pointer;
+    border: 1.5px dashed #d8b9a2; background: transparent; color: #a06a48; font-weight: 700;
+    font-size: .9rem; transition: all .2s; font-family: inherit;
+  }
+  .clear-btn:hover { background: #fff2e8; border-color: #ff7e5f; color: #e0552f; }
+
+  @media (prefers-color-scheme: dark) {
+    body { background: linear-gradient(160deg, #1d1712 0%, #241a14 45%, #1c1826 100%); color: #f2e4d8; }
+    .card, header, .tab, .item { background: rgba(38,28,22,.85); border-color: rgba(255,255,255,.08); }
+    .card, header { box-shadow: 0 6px 22px rgba(0,0,0,.4); }
+    header h1, .item .name, .history-item .nm { color: #f7ead9; }
+    header p, .empty, .cat-head h2, h2 { color: #b3927c; }
+    .add-row input, .add-row select { background: #2b201a; color: #f2e4d8; border-color: #44332a; }
+    .tab { color: #d8b9a2; }
+    .tab.active { background: #ffb347; color: #33221a; }
+    .chip { background: #2b201a; color: #e8c9a8; border-color: #44332a; }
+    .chip:hover { color: #ffb347; border-color: #ffb347; }
+    .item .qty { background: #3a2a20; color: #e8c9a8; }
+    .item .del { color: #7a5a44; }
+    .item .del:hover { color: #ffb347; background: #3a2a20; }
+    .history-item { border-bottom-color: #44332a; }
+    .clear-btn { border-color: #44332a; color: #b3927c; }
+    .clear-btn:hover { background: #2b201a; color: #ffb347; border-color: #ffb347; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="logo">🛒</div>
+    <div><h1>Handleliste</h1><p>Lagre, kategoriser og huke av det du har handlet</p></div>
+  </header>
+
+  <div class="card">
+    <div class="add-row">
+      <input id="itemName" placeholder="Hva skal kjøpes?" autocomplete="off">
+      <input id="itemQty" placeholder="Antall">
+      <select id="itemCat"></select>
+      <button class="add-btn" onclick="addItem()">+ Legg til</button>
+    </div>
+  </div>
+
+  <div class="tabs">
+    <button class="tab active" id="tabList" onclick="showTab('list')">📋 Handleliste</button>
+    <button class="tab" id="tabHistory" onclick="showTab('history')">🕐 Historikk</button>
+  </div>
+
+  <div id="listView">
+    <h2>Tips fra tidligere kjøp</h2>
+    <div class="card" id="suggestions"></div>
+    <h2>Listen din</h2>
+    <div id="list"></div>
+  </div>
+
+  <div id="historyView" style="display:none">
+    <h2>Tidligere kjøp (mest brukt først)</h2>
+    <div class="card" id="history"></div>
+  </div>
+</div>
+
+<script>
+const CATS = ['Grønnsaker','Frukt','Kjøtt & fisk','Melk & meieri','Brød & bakst','Frokost','Drikke','Helse & hygiene','Tørklær & vaske','Frysemat','Annet'];
+const CAT_COLORS = { 'Grønnsaker':'#7fb069','Frukt':'#f4a261','Kjøtt & fisk':'#e76f51','Melk & meieri':'#8ecae6','Brød & bakst':'#d4a373','Frokost':'#ffb703','Drikke':'#90be6d','Helse & hygiene':'#f72585','Tørklær & vaske':'#577590','Frysemat':'#a2d2ff','Annet':'#adb5bd' };
+const catSel = document.getElementById('itemCat');
+catSel.innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+
+const KEY = 'shoppingList.items', HIST = 'shoppingList.history';
+let items = JSON.parse(localStorage.getItem(KEY) || '[]');
+let history = JSON.parse(localStorage.getItem(HIST) || '{}');
+
+function save() {
+  localStorage.setItem(KEY, JSON.stringify(items));
+  localStorage.setItem(HIST, JSON.stringify(history));
+}
+
+function addItem() {
+  const name = document.getElementById('itemName').value.trim();
+  if (!name) return;
+  const qty = document.getElementById('itemQty').value.trim();
+  items.push({ id: Date.now() + Math.random(), name, qty, cat: catSel.value, done: false });
+  document.getElementById('itemName').value = '';
+  document.getElementById('itemQty').value = '';
+  document.getElementById('itemName').focus();
+  save(); render();
+}
+
+function toggle(id) {
+  const it = items.find(i => i.id === id);
+  if (!it) return;
+  it.done = !it.done;
+  if (it.done) history[it.name] = (history[it.name] || 0) + 1;
+  else {
+    history[it.name] = Math.max(0, (history[it.name] || 1) - 1);
+    if (history[it.name] === 0) delete history[it.name];
+  }
+  save(); render();
+}
+
+function del(id) { items = items.filter(i => i.id !== id); save(); render(); }
+
+function clearDone() { items = items.filter(i => !i.done); save(); render(); }
+
+function addFromHistory(name) {
+  const existing = items.find(i => i.name.toLowerCase() === name.toLowerCase());
+  if (existing) existing.done = false;
+  else items.push({ id: Date.now() + Math.random(), name, qty: '', cat: 'Annet', done: false });
+  save(); render();
+}
+
+function showTab(t) {
+  document.getElementById('listView').style.display = t === 'list' ? '' : 'none';
+  document.getElementById('historyView').style.display = t === 'history' ? '' : 'none';
+  document.getElementById('tabList').classList.toggle('active', t === 'list');
+  document.getElementById('tabHistory').classList.toggle('active', t === 'history');
+}
+
+function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+
+// Event delegation avoids quoting issues with item names
+document.addEventListener('click', e => {
+  const chip = e.target.closest('.chip');
+  if (chip && chip.dataset.name) { addFromHistory(chip.dataset.name); return; }
+  const del = e.target.closest('.del');
+  if (del && del.dataset.id) { del(Number(del.dataset.id)); return; }
+  const clear = e.target.closest('.clear-btn');
+  if (clear) { clearDone(); return; }
+});
+document.addEventListener('change', e => {
+  const cb = e.target.closest('.item input[type=checkbox]');
+  if (cb && cb.dataset.id) { toggle(Number(cb.dataset.id)); }
+});
+
+function render() {
+  const top = Object.entries(history).sort((a,b) => b[1]-a[1]).slice(0, 10);
+  document.getElementById('suggestions').innerHTML = top.length
+    ? `<div class="chips">${top.map(([n,c]) => `<button class="chip" data-name="${esc(n)}">${esc(n)}<span class="count">${c}</span></button>`).join('')}</div>`
+    : '<div class="empty">Ingen historikk ennå — huke av tingene dine og de dukker opp her.</div>';
+
+  const list = document.getElementById('list');
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">Listen er tom. Legg til noe ovenfor.</div>';
+  } else {
+    const byCat = {};
+    items.forEach(i => (byCat[i.cat] = byCat[i.cat] || []).push(i));
+    list.innerHTML = Object.keys(byCat).map(cat => `
+      <div class="cat-head"><span class="dot" style="background:${CAT_COLORS[cat] || '#adb5bd'}"></span><h2>${esc(cat)}</h2></div>
+      ${byCat[cat].map(i => `
+        <div class="item ${i.done ? 'done' : ''}">
+          <input type="checkbox" ${i.done ? 'checked' : ''} data-id="${i.id}">
+          <span class="name">${esc(i.name)}</span>
+          ${i.qty ? `<span class="qty">×${esc(i.qty)}</span>` : ''}
+          <button class="del" data-id="${i.id}" title="Slett">✕</button>
+        </div>`).join('')}`).join('')
+      + `<button class="clear-btn">Fjern hukede av</button>`;
+  }
+
+  const hist = document.getElementById('history');
+  const all = Object.entries(history).sort((a,b) => b[1]-a[1]);
+  hist.innerHTML = all.length
+    ? all.map(([n,c]) => `<div class="history-item"><span class="nm">${esc(n)}</span><span class="acts"><span class="count">${c}×</span><button class="chip" data-name="${esc(n)}">+ Legg til</button></span></div>`).join('')
+    : '<div class="empty">Ingen historikk ennå.</div>';
+}
+
+document.getElementById('itemName').addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
+render();
+</script>
+</body>
+</html>
