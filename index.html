@@ -4,6 +4,7 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 <title>Handleliste</title>
+<script defer src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
   * { box-sizing: border-box; }
   body {
@@ -37,11 +38,21 @@
     border: 1px solid rgba(255,255,255,.85);
   }
 
+  .auth-box { max-width: 420px; margin: 6vh auto 0; }
+  .auth-box h2 { text-align: center; font-size: 1.6rem; color: #33221a; margin: 0 0 6px; }
+  .auth-box p { text-align: center; color: #8a6a52; margin: 0 0 18px; }
+  .auth-box input { width: 100%; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #f0ddd0; background: #fff; font-size: 1rem; color: #3d2b1f; outline: none; margin-bottom: 10px; font-family: inherit; }
+  .auth-box input:focus { border-color: #ff7e5f; box-shadow: 0 0 0 4px rgba(255,126,95,.18); }
+  .auth-box .add-btn { width: 100%; margin-top: 4px; }
+  .auth-box .switch { text-align: center; margin-top: 14px; font-size: .9rem; color: #8a6a52; }
+  .auth-box .switch button { background: none; border: none; color: #e0552f; font-weight: 700; cursor: pointer; font-size: .9rem; text-decoration: underline; font-family: inherit; }
+  .auth-error { color: #dc2626; font-size: .85rem; margin-top: 10px; text-align: center; min-height: 1.2em; }
+
   .add-row { display: flex; gap: 10px; flex-wrap: wrap; }
   .add-row input, .add-row select {
     padding: 12px 14px; border-radius: 14px; border: 1.5px solid #f0ddd0;
     background: #fff; font-size: 1rem; color: #3d2b1f; outline: none;
-    transition: border-color .2s, box-shadow .2s;
+    transition: border-color .2s, box-shadow .2s; font-family: inherit;
   }
   .add-row input:focus, .add-row select:focus { border-color: #ff7e5f; box-shadow: 0 0 0 4px rgba(255,126,95,.18); }
   .add-row input#itemName { flex: 2; min-width: 150px; }
@@ -52,15 +63,16 @@
     border: none; border-radius: 14px; padding: 12px 22px;
     font-size: 1rem; font-weight: 700; cursor: pointer;
     box-shadow: 0 5px 14px rgba(255,126,95,.38);
-    transition: transform .15s, box-shadow .15s;
+    transition: transform .15s, box-shadow .15s; font-family: inherit;
   }
   .add-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(255,126,95,.45); }
+  .add-btn:disabled { opacity: .6; cursor: default; transform: none; }
 
   .tabs { display: flex; gap: 8px; margin: 4px 0 14px; }
   .tab {
-    flex: 1; padding: 13px; border-radius: 16px; border: none; cursor: pointer;
+    flex: 1; padding: 13px; border-radius: 16px; cursor: pointer;
     font-size: .95rem; font-weight: 700; color: #7a5a44; background: rgba(255,255,255,.6);
-    border: 1.5px solid transparent; transition: all .2s;
+    border: 1.5px solid transparent; transition: all .2s; font-family: inherit;
   }
   .tab.active { background: #33221a; color: #ffe9d6; box-shadow: 0 6px 16px rgba(51,34,26,.3); }
 
@@ -123,13 +135,43 @@
   }
   .clear-btn:hover { background: #fff2e8; border-color: #ff7e5f; color: #e0552f; }
 
+  .list-bar { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 16px; }
+  .list-bar select {
+    flex: 1; min-width: 160px; padding: 12px 14px; border-radius: 14px; border: 1.5px solid #f0ddd0;
+    background: rgba(255,255,255,.85); font-size: 1rem; font-weight: 700; color: #33221a; outline: none; cursor: pointer; font-family: inherit;
+  }
+  .list-bar select:focus { border-color: #ff7e5f; box-shadow: 0 0 0 4px rgba(255,126,95,.18); }
+  .icon-btn {
+    border: none; border-radius: 14px; padding: 12px 14px; cursor: pointer;
+    background: rgba(255,255,255,.85); color: #6b4630; font-size: 1rem; font-weight: 700;
+    border: 1.5px solid #f0ddd0; transition: all .15s; font-family: inherit;
+  }
+  .icon-btn:hover { border-color: #ff7e5f; color: #e0552f; }
+  .icon-btn.primary { background: #33221a; color: #ffe9d6; border-color: #33221a; }
+  .icon-btn.primary:hover { background: #4a3326; color: #ffe9d6; }
+  .user-bar { display: flex; justify-content: space-between; align-items: center; gap: 10px; font-size: .82rem; color: #8a6a52; margin-bottom: 14px; flex-wrap: wrap; }
+  .user-bar .signout { background: none; border: none; color: #e0552f; cursor: pointer; font-weight: 700; font-size: .82rem; text-decoration: underline; font-family: inherit; }
+
+  .toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: #33221a; color: #ffe9d6; padding: 12px 22px; border-radius: 14px;
+    font-size: .9rem; font-weight: 600; opacity: 0; transition: all .3s; pointer-events: none; z-index: 100;
+    box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  .spinner { display: inline-block; width: 20px; height: 20px; border: 3px solid rgba(255,255,255,.35); border-top-color: #fff; border-radius: 50%; animation: spin .8s linear infinite; vertical-align: middle; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
   @media (prefers-color-scheme: dark) {
     body { background: linear-gradient(160deg, #1d1712 0%, #241a14 45%, #1c1826 100%); color: #f2e4d8; }
     .card, header, .tab, .item { background: rgba(38,28,22,.85); border-color: rgba(255,255,255,.08); }
     .card, header { box-shadow: 0 6px 22px rgba(0,0,0,.4); }
     header h1, .item .name, .history-item .nm { color: #f7ead9; }
     header p, .empty, .cat-head h2, h2 { color: #b3927c; }
-    .add-row input, .add-row select { background: #2b201a; color: #f2e4d8; border-color: #44332a; }
+    .add-row input, .add-row select, .auth-box input { background: #2b201a; color: #f2e4d8; border-color: #44332a; }
+    .auth-box h2 { color: #f7ead9; }
+    .auth-box p { color: #b3927c; }
     .tab { color: #d8b9a2; }
     .tab.active { background: #ffb347; color: #33221a; }
     .chip { background: #2b201a; color: #e8c9a8; border-color: #44332a; }
@@ -140,90 +182,391 @@
     .history-item { border-bottom-color: #44332a; }
     .clear-btn { border-color: #44332a; color: #b3927c; }
     .clear-btn:hover { background: #2b201a; color: #ffb347; border-color: #ffb347; }
+    .list-bar select, .icon-btn { background: rgba(38,28,22,.85); color: #f7ead9; border-color: #44332a; }
+    .icon-btn.primary { background: #ffb347; color: #33221a; border-color: #ffb347; }
+    .icon-btn.primary:hover { background: #ffcf8a; }
+    .user-bar { color: #b3927c; }
+    .toast { background: #ffb347; color: #33221a; }
   }
 </style>
 </head>
 <body>
 <div class="wrap">
-  <header>
-    <div class="logo">🛒</div>
-    <div><h1>Handleliste</h1><p>Lagre, kategoriser og huke av det du har handlet</p></div>
-  </header>
-
-  <div class="card">
-    <div class="add-row">
-      <input id="itemName" placeholder="Hva skal kjøpes?" autocomplete="off">
-      <input id="itemQty" placeholder="Antall">
-      <select id="itemCat"></select>
-      <button class="add-btn" onclick="addItem()">+ Legg til</button>
+  <!-- AUTH SCREEN -->
+  <div id="authScreen" class="auth-box" style="display:none">
+    <div class="card">
+      <h2 id="authTitle">Logg inn</h2>
+      <p id="authSubtitle">Hold deg oppdatert på handlelisten</p>
+      <form id="authForm" onsubmit="return submitAuth(event)">
+        <input id="authEmail" type="email" placeholder="E-post" required autocomplete="email">
+        <input id="authPassword" type="password" placeholder="Passord" required minlength="6" autocomplete="current-password">
+        <button class="add-btn" type="submit" id="authBtn">Logg inn</button>
+        <div class="auth-error" id="authError"></div>
+      </form>
+      <button type="button" class="icon-btn" style="width:100%;margin-top:12px" onclick="openLocal()">Bruk uten innlogging</button>
+      <div class="switch" id="authSwitch">
+        Ny her? <button type="button" onclick="toggleAuthMode()">Opprett konto</button>
+      </div>
     </div>
   </div>
 
-  <div class="tabs">
-    <button class="tab active" id="tabList" onclick="showTab('list')">📋 Handleliste</button>
-    <button class="tab" id="tabHistory" onclick="showTab('history')">🕐 Historikk</button>
+  <!-- APP -->
+  <div id="app" style="display:none">
+    <header>
+      <div class="logo">🛒</div>
+      <div><h1>Handleliste</h1><p>Lagre, kategoriser og huk av det du har handlet</p></div>
+    </header>
+
+    <div class="user-bar">
+      <span id="userEmail"></span>
+      <button class="signout" onclick="signOut()">Logg ut</button>
+    </div>
+
+    <div class="list-bar">
+      <select id="listSelect" onchange="switchList(this.value)"></select>
+      <button class="icon-btn" onclick="shareList()" title="Del lenke">🔗 Del</button>
+      <button class="icon-btn primary" onclick="newList()" title="Ny liste">+ Ny</button>
+    </div>
+
+    <div class="card">
+      <div class="add-row">
+        <input id="itemName" placeholder="Hva skal kjøpes?" autocomplete="off">
+        <input id="itemQty" placeholder="Antall">
+        <select id="itemCat"></select>
+        <button class="add-btn" onclick="addItem()">+ Legg til</button>
+      </div>
+    </div>
+
+    <div class="tabs">
+      <button class="tab active" id="tabList" onclick="showTab('list')">📋 Handleliste</button>
+      <button class="tab" id="tabHistory" onclick="showTab('history')">🕐 Historikk</button>
+    </div>
+
+    <div id="listView">
+      <h2>Tips fra tidligere kjøp</h2>
+      <div class="card" id="suggestions"></div>
+      <h2>Listen din</h2>
+      <div id="list"></div>
+    </div>
+
+    <div id="historyView" style="display:none">
+      <h2>Tidligere kjøp (mest brukt først)</h2>
+      <div class="card" id="history"></div>
+    </div>
   </div>
 
-  <div id="listView">
-    <h2>Tips fra tidligere kjøp</h2>
-    <div class="card" id="suggestions"></div>
-    <h2>Listen din</h2>
-    <div id="list"></div>
-  </div>
-
-  <div id="historyView" style="display:none">
-    <h2>Tidligere kjøp (mest brukt først)</h2>
-    <div class="card" id="history"></div>
-  </div>
+  <div class="toast" id="toast"></div>
 </div>
 
 <script>
-const CATS = ['Grønnsaker','Frukt','Kjøtt & fisk','Melk & meieri','Brød & bakst','Frokost','Drikke','Helse & hygiene','Tørklær & vaske','Frysemat','Annet'];
-const CAT_COLORS = { 'Grønnsaker':'#7fb069','Frukt':'#f4a261','Kjøtt & fisk':'#e76f51','Melk & meieri':'#8ecae6','Brød & bakst':'#d4a373','Frokost':'#ffb703','Drikke':'#90be6d','Helse & hygiene':'#f72585','Tørklær & vaske':'#577590','Frysemat':'#a2d2ff','Annet':'#adb5bd' };
+const SUPABASE_URL = 'https://xpzddzeqobcmfocphaff.supabase.co';
+const SUPABASE_KEY = 'sb_publishable_CE3JQxLf7l5r9kLi0auwyA_urzdWFN-';
+
+let client = null, local = false, records = [], legacy = {}, busy = false;
+const localKey = 'shoppingList.v2';
+function openLocal() {
+  try {
+    const saved = JSON.parse(localStorage.getItem(localKey));
+    records = saved?.records ?? JSON.parse(localStorage.getItem('shoppingList.items') || '[]').map(i =>
+      ({...i, id:String(i.id), category:i.cat || 'Annet'}));
+    legacy = saved?.legacy ?? JSON.parse(localStorage.getItem('shoppingList.history') || '{}');
+    if (!saved) for (const i of records) {
+      if (i.done && legacy[i.name] > 0) legacy[i.name]--;
+    }
+    local = true;
+    currentUser = {email:'Kun på denne enheten'};
+    currentListId = 'local';
+    showApp();
+    refresh();
+  } catch { toast('Kunne ikke lese lokale data'); }
+}
+
+const CATS = ['Grønnsaker','Frukt','Kjøtt & fisk','Melk & meieri','Brød & bakst','Frokost','Drikke','Helse & hygiene','Vask og renhold','Frysemat','Annet'];
+const CAT_COLORS = { 'Grønnsaker':'#7fb069','Frukt':'#f4a261','Kjøtt & fisk':'#e76f51','Melk & meieri':'#8ecae6','Brød & bakst':'#d4a373','Frokost':'#ffb703','Drikke':'#90be6d','Helse & hygiene':'#f72585','Vask og renhold':'#577590','Frysemat':'#a2d2ff','Annet':'#adb5bd' };
+
 const catSel = document.getElementById('itemCat');
-catSel.innerHTML = CATS.map(c => `<option>${c}</option>`).join('');
+catSel.innerHTML = '<option value="">Automatisk kategori</option>' + CATS.map(c => `<option>${c}</option>`).join('');
 
-const KEY = 'shoppingList.items', HIST = 'shoppingList.history';
-let items = JSON.parse(localStorage.getItem(KEY) || '[]');
-let history = JSON.parse(localStorage.getItem(HIST) || '{}');
+let currentUser = null;
+let lists = [];
+let currentListId = null;
+let items = [];
+let authMode = 'login';
 
-function save() {
-  localStorage.setItem(KEY, JSON.stringify(items));
-  localStorage.setItem(HIST, JSON.stringify(history));
+function esc(s) { return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
+function toast(msg) {
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(t._timer);
+  t._timer = setTimeout(() => t.classList.remove('show'), 2400);
 }
 
-function addItem() {
-  const name = document.getElementById('itemName').value.trim();
-  if (!name) return;
-  const qty = document.getElementById('itemQty').value.trim();
-  items.push({ id: Date.now() + Math.random(), name, qty, cat: catSel.value, done: false });
-  document.getElementById('itemName').value = '';
-  document.getElementById('itemQty').value = '';
-  document.getElementById('itemName').focus();
-  save(); render();
+function toggleAuthMode() {
+  authMode = authMode === 'login' ? 'signup' : 'login';
+  document.getElementById('authTitle').textContent = authMode === 'login' ? 'Logg inn' : 'Opprett konto';
+  document.getElementById('authSubtitle').textContent = authMode === 'login' ? 'Hold deg oppdatert på handlelisten' : 'Opprett en konto for å komme i gang';
+  document.getElementById('authBtn').textContent = authMode === 'login' ? 'Logg inn' : 'Opprett konto';
+  document.getElementById('authSwitch').innerHTML = authMode === 'login'
+    ? 'Ny her? <button type="button" onclick="toggleAuthMode()">Opprett konto</button>'
+    : 'Har du allerede en konto? <button type="button" onclick="toggleAuthMode()">Logg inn</button>';
+  document.getElementById('authError').textContent = '';
 }
 
-function toggle(id) {
-  const it = items.find(i => i.id === id);
-  if (!it) return;
-  it.done = !it.done;
-  if (it.done) history[it.name] = (history[it.name] || 0) + 1;
-  else {
-    history[it.name] = Math.max(0, (history[it.name] || 1) - 1);
-    if (history[it.name] === 0) delete history[it.name];
+async function submitAuth(e) {
+  e.preventDefault();
+  const email = document.getElementById('authEmail').value.trim();
+  const password = document.getElementById('authPassword').value;
+  const err = document.getElementById('authError');
+  err.textContent = '';
+  const btn = document.getElementById('authBtn');
+  btn.disabled = true;
+  btn.innerHTML = '<span class="spinner"></span>';
+  try {
+    if (!client) throw new Error('Innlogging er utilgjengelig akkurat nå.');
+    if (authMode === 'login') {
+      const { error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+    } else {
+      const { data, error } = await client.auth.signUp({ email, password });
+      if (error) throw error;
+      if (!data.session) err.textContent = 'Sjekk e-posten din for bekreftelse, så logger du inn.';
+    }
+  } catch (e2) {
+    err.textContent = e2.message || 'Noe gikk galt. Prøv igjen.';
+  } finally {
+    btn.disabled = false;
+    btn.textContent = authMode === 'login' ? 'Logg inn' : 'Opprett konto';
   }
-  save(); render();
+  return false;
 }
 
-function del(id) { items = items.filter(i => i.id !== id); save(); render(); }
+async function signOut() {
+  if (!local && client) {
+    const {error} = await client.auth.signOut();
+    if (error) return toast(error.message);
+  }
+  local = false; records = []; legacy = {}; items = [];
+  currentUser = null;
+  lists = []; currentListId = null; items = [];
+  showAuth();
+}
 
-function clearDone() { items = items.filter(i => !i.done); save(); render(); }
+function showAuth() {
+  document.getElementById('authScreen').style.display = 'block';
+  document.getElementById('app').style.display = 'none';
+}
 
-function addFromHistory(name) {
-  const existing = items.find(i => i.name.toLowerCase() === name.toLowerCase());
-  if (existing) existing.done = false;
-  else items.push({ id: Date.now() + Math.random(), name, qty: '', cat: 'Annet', done: false });
-  save(); render();
+function showApp() {
+  document.querySelector('.list-bar').style.display = local ? 'none' : '';
+  document.querySelector('.signout').textContent = local ? 'Til innlogging' : 'Logg ut';
+  lockItems(false);
+  showTab('list');
+  document.getElementById('authScreen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('userEmail').textContent = currentUser.email || '';
+}
+
+async function loadLists() {
+  const { data, error } = await client.from('lists').select('*').order('created_at');
+  if (error) { toast('Feil ved lasting av lister'); return; }
+  lists = data || [];
+  renderListSelect();
+  if (!currentListId && lists.length) currentListId = lists[0].id;
+  if (!lists.length) await createDefaultList();
+  else await loadItems();
+}
+
+async function createDefaultList() {
+  const { data, error } = await client.from('lists').insert({ name: 'Familien', created_by: currentUser.id }).select().single();
+  if (error) { toast('Kunne ikke opprette liste: ' + error.message); return; }
+  const membership = await client.from('list_members').upsert({ list_id: data.id, user_id: currentUser.id, role: 'owner' }, {ignoreDuplicates:true});
+  if (membership.error) return toast(membership.error.message);
+  lists = [data];
+  currentListId = data.id;
+  renderListSelect();
+  await loadItems();
+}
+
+async function newList() {
+  const name = prompt('Navn på den nye listen:', 'Ny liste');
+  if (!name || !name.trim()) return;
+  const { data, error } = await client.from('lists').insert({ name: name.trim(), created_by: currentUser.id }).select().single();
+  if (error) { toast('Feil: ' + error.message); return; }
+  const membership = await client.from('list_members').upsert({ list_id: data.id, user_id: currentUser.id, role: 'owner' }, {ignoreDuplicates:true});
+  if (membership.error) return toast(membership.error.message);
+  lists.push(data);
+  currentListId = data.id;
+  renderListSelect();
+  await loadItems();
+  toast('Ny liste opprettet');
+}
+
+function renderListSelect() {
+  const sel = document.getElementById('listSelect');
+  sel.innerHTML = lists.map(l => `<option value="${l.id}" ${l.id === currentListId ? 'selected' : ''}>${esc(l.name)}</option>`).join('');
+}
+
+async function switchList(id) {
+  currentListId = id;
+  await loadItems();
+}
+
+async function shareList() {
+  const list = lists.find(l => l.id === currentListId);
+  if (!list) return;
+  if (location.protocol === 'file:') return toast('Åpne nettversjonen for å dele.');
+  const url = `${location.origin}${location.pathname}?join=${list.share_token}`;
+  try {
+    await navigator.clipboard.writeText(url);
+    toast('Lenke kopiert!');
+  } catch {
+    prompt('Kopier lenken:', url);
+  }
+}
+
+function lockItems(locked) {
+  for (const selector of ['.add-row','#listView','#historyView','.list-bar']) {
+    document.querySelector(selector).inert = locked;
+  }
+}
+function refresh() {
+  items = records.filter(i => !i.archived);
+  render();
+}
+
+async function loadItems() {
+  const id = currentListId;
+  records = [];
+  refresh();
+  lockItems(true);
+  const rows = [];
+  for (;;) {
+    const {data, error} = await client.from('items').select('*').eq('list_id',id)
+      .order('created_at').order('id').range(rows.length,rows.length+499);
+    if (id !== currentListId) return;
+    if (error) { lockItems(false); return toast(error.message); }
+    rows.push(...data);
+    if (data.length < 500) break;
+  }
+  lockItems(false);
+  records = rows;
+  refresh();
+}
+
+const norm = name => name.trim().toLowerCase();
+function previous(name) {
+  return records.findLast(i => norm(i.name) === norm(name));
+}
+function category(name) {
+  const known = previous(name)?.category;
+  if (known) return known;
+  const rules = [/gulrot|tomat|agurk|potet|løk|brokkoli|salat|paprika|avokado/,
+    /eple|banan|appelsin|pære|druer|jordbær|sitron|mango/,
+    /kylling|kjøtt|laks|fisk|torsk|biff|pølse|bacon|skinke/,
+    /melk|ost|yogh?urt|fløte|smør|rømme|kesam/,
+    /brød|rundstykke|bagett|bolle/,/egg|havregryn|müsli|frokost|syltetøy/,
+    /juice|kaffe|vann|brus|saft|^te$|øl/,/såpe|sjampo|tann|dopapir|toalettpapir/,
+    /vask|tørkepapir|oppvask|renhold/,/iskrem|frossen|frosne|pizza/];
+  return CATS[rules.findIndex(r => r.test(norm(name)))] || 'Annet';
+}
+
+async function save(next, remote) {
+  if (busy || !currentListId) { toast('Vent til listen er klar'); return false; }
+  busy = true;
+  lockItems(true);
+  const id = currentListId;
+  try {
+    if (local) localStorage.setItem(localKey, JSON.stringify({records:next,legacy}));
+    else {
+      const {error} = await remote();
+      if (error) throw error;
+    }
+    if (currentListId !== id) return false;
+    records = next;
+    return true;
+  } catch (e) {
+    toast(e.message.includes('archived') ? 'Oppdater databasen med upgrade.sql først' : e.message);
+    return false;
+  } finally {
+    busy = false;
+    lockItems(false);
+    refresh();
+  }
+}
+async function insert(name,qty,cat) {
+  const row = {id:crypto.randomUUID(),list_id:currentListId,name,qty,category:cat,added_by:currentUser.id,done:false};
+  return save([...records,row], () => client.from('items').insert(row));
+}
+async function addItem() {
+  const input = document.getElementById('itemName'), amount = document.getElementById('itemQty');
+  const name = input.value.trim();
+  if (!name) return;
+  if (await insert(name,amount.value.trim() || null,catSel.value || category(name))) {
+    input.value = amount.value = catSel.value = '';
+    showTab('list');
+    input.focus();
+  }
+}
+function toggle(id) {
+  const done = !items.find(i => i.id === id).done;
+  return save(records.map(i => i.id === id ? {...i,done} : i),
+    () => client.from('items').update({done}).eq('id',id));
+}
+function archive(ids) {
+  if (!ids.length) return;
+  return save(records.map(i => ids.includes(i.id) ? {...i,archived:true} : i),
+    () => client.from('items').update({archived:true}).eq('done',true).in('id',ids));
+}
+function del(id) {
+  if (items.find(i => i.id === id)?.done) return archive([id]);
+  return save(records.filter(i => i.id !== id), () => client.from('items').delete().eq('id',id).eq('done',false));
+}
+function clearDone() {
+  return archive(items.filter(i => i.done).map(i => i.id));
+}
+async function addFromHistory(name) {
+  if (items.some(i => !i.done && norm(i.name) === norm(name))) return toast('Varen står allerede på listen');
+  if (await insert(name,previous(name)?.qty || null,category(name))) toast(name + ' lagt til');
+}
+function computeHistory() {
+  const counts = new Map();
+  function count(name,n) {
+    if (n > 0) counts.set(norm(name),[name,(counts.get(norm(name))?.[1] || 0)+n]);
+  }
+  for (const [name,n] of Object.entries(legacy)) count(name,n);
+  for (const i of records) if (i.done) count(i.name,1);
+  return [...counts.values()].sort((a,b) => b[1]-a[1]);
+}
+
+function render() {
+  const top = computeHistory().slice(0, 10);
+  document.getElementById('suggestions').innerHTML = top.length
+    ? `<div class="chips">${top.map(([n,c]) => `<button class="chip" data-name="${esc(n)}">${esc(n)}<span class="count">${c}</span></button>`).join('')}</div>`
+    : '<div class="empty">Huk av kjøpte varer for å få tips her.</div>';
+
+  const list = document.getElementById('list');
+  if (!items.length) {
+    list.innerHTML = '<div class="empty">Listen er tom. Legg til noe ovenfor.</div>';
+  } else {
+    const byCat = Object.create(null);
+    items.forEach(i => (byCat[i.category] = byCat[i.category] || []).push(i));
+    list.innerHTML = Object.keys(byCat).map(cat => `
+      <div class="cat-head"><span class="dot" style="background:${CAT_COLORS[cat] || '#adb5bd'}"></span><h2>${esc(cat)}</h2></div>
+      ${byCat[cat].map(i => `
+        <div class="item ${i.done ? 'done' : ''}">
+          <input type="checkbox" ${i.done ? 'checked' : ''} data-id="${esc(i.id)}">
+          <span class="name">${esc(i.name)}</span>
+          ${i.qty ? `<span class="qty">×${esc(i.qty)}</span>` : ''}
+          <button class="del" data-id="${esc(i.id)}" title="Slett">✕</button>
+        </div>`).join('')}`).join('')
+      + `<button class="clear-btn">Fjern kjøpte varer</button>`;
+  }
+
+  const all = computeHistory();
+  document.getElementById('history').innerHTML = all.length
+    ? all.map(([n,c]) => `<div class="history-item"><span class="nm">${esc(n)}</span><span class="acts"><span class="count">${c}×</span><button class="chip" data-name="${esc(n)}">+ Legg til</button></span></div>`).join('')
+    : '<div class="empty">Ingen historikk ennå.</div>';
 }
 
 function showTab(t) {
@@ -233,55 +576,66 @@ function showTab(t) {
   document.getElementById('tabHistory').classList.toggle('active', t === 'history');
 }
 
-function esc(s) { return s.replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&#39;'); }
-
-// Event delegation avoids quoting issues with item names
 document.addEventListener('click', e => {
   const chip = e.target.closest('.chip');
   if (chip && chip.dataset.name) { addFromHistory(chip.dataset.name); return; }
-  const del = e.target.closest('.del');
-  if (del && del.dataset.id) { del(Number(del.dataset.id)); return; }
+  const delBtn = e.target.closest('.del');
+  if (delBtn && delBtn.dataset.id) { del(delBtn.dataset.id); return; }
   const clear = e.target.closest('.clear-btn');
   if (clear) { clearDone(); return; }
 });
 document.addEventListener('change', e => {
   const cb = e.target.closest('.item input[type=checkbox]');
-  if (cb && cb.dataset.id) { toggle(Number(cb.dataset.id)); }
+  if (cb && cb.dataset.id) { toggle(cb.dataset.id); }
 });
+document.getElementById('itemName').addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
 
-function render() {
-  const top = Object.entries(history).sort((a,b) => b[1]-a[1]).slice(0, 10);
-  document.getElementById('suggestions').innerHTML = top.length
-    ? `<div class="chips">${top.map(([n,c]) => `<button class="chip" data-name="${esc(n)}">${esc(n)}<span class="count">${c}</span></button>`).join('')}</div>`
-    : '<div class="empty">Ingen historikk ennå — huke av tingene dine og de dukker opp her.</div>';
-
-  const list = document.getElementById('list');
-  if (!items.length) {
-    list.innerHTML = '<div class="empty">Listen er tom. Legg til noe ovenfor.</div>';
-  } else {
-    const byCat = {};
-    items.forEach(i => (byCat[i.cat] = byCat[i.cat] || []).push(i));
-    list.innerHTML = Object.keys(byCat).map(cat => `
-      <div class="cat-head"><span class="dot" style="background:${CAT_COLORS[cat] || '#adb5bd'}"></span><h2>${esc(cat)}</h2></div>
-      ${byCat[cat].map(i => `
-        <div class="item ${i.done ? 'done' : ''}">
-          <input type="checkbox" ${i.done ? 'checked' : ''} data-id="${i.id}">
-          <span class="name">${esc(i.name)}</span>
-          ${i.qty ? `<span class="qty">×${esc(i.qty)}</span>` : ''}
-          <button class="del" data-id="${i.id}" title="Slett">✕</button>
-        </div>`).join('')}`).join('')
-      + `<button class="clear-btn">Fjern hukede av</button>`;
+async function handleJoin() {
+  const params = new URLSearchParams(location.search);
+  const token = params.get('join');
+  if (!token) return;
+  try {
+    const { data, error } = await client.rpc('join_list', { p_token: token });
+    if (error) { toast('Kunne ikke bli med: ' + error.message); return; }
+    await loadLists();
+    currentListId = data;
+    renderListSelect();
+    await loadItems();
+    history.replaceState(null, '', location.pathname);
+    toast('Du er med i listen!');
+  } catch (e) {
+    toast('Kunne ikke bli med: ' + e.message);
   }
-
-  const hist = document.getElementById('history');
-  const all = Object.entries(history).sort((a,b) => b[1]-a[1]);
-  hist.innerHTML = all.length
-    ? all.map(([n,c]) => `<div class="history-item"><span class="nm">${esc(n)}</span><span class="acts"><span class="count">${c}×</span><button class="chip" data-name="${esc(n)}">+ Legg til</button></span></div>`).join('')
-    : '<div class="empty">Ingen historikk ennå.</div>';
 }
 
-document.getElementById('itemName').addEventListener('keydown', e => { if (e.key === 'Enter') addItem(); });
-render();
+showAuth();
+window.addEventListener('DOMContentLoaded', () => {
+  if (!window.supabase) {
+    document.getElementById('authError').textContent = 'Innlogging er utilgjengelig. Du kan bruke listen lokalt.';
+    document.getElementById('authBtn').disabled = true;
+    return;
+  }
+  client = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+  client.auth.onAuthStateChange((event, session) => {
+    if (local) return;
+    if (!session) {
+      currentUser = currentListId = null;
+      lists = []; items = []; records = []; legacy = {};
+      showAuth();
+      return;
+    }
+    if (currentUser?.id === session.user.id) return;
+    currentUser = session.user;
+    lists = []; records = []; legacy = {}; currentListId = null;
+    refresh();
+    showApp();
+    setTimeout(async () => {
+      if (currentUser?.id !== session.user.id) return;
+      await handleJoin();
+      if (!lists.length) await loadLists();
+    },0);
+  });
+});
 </script>
 </body>
 </html>
